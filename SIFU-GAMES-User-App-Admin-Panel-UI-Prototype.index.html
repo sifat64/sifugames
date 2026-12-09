@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIFU-GAMES Prototype</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#121829; --card:#1a2238; --card2:#222c47;
+    --gold:#ffc233; --gold2:#ffa621; --green:#2ecc71; --red:#ff4d5e;
+    --blue:#3d8bff; --txt:#eaf0ff; --muted:#8b97b8; --line:#2a3454;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+  body{background:#070a12;color:var(--txt);line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%}
+
+  /* ---------- top switcher ---------- */
+  .topbar{position:sticky;top:0;z-index:50;background:#070a12;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.5px}
+  .logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--gold),var(--gold2));
+    display:grid;place-items:center;color:#1a1200;font-weight:900;font-size:18px;box-shadow:0 0 18px rgba(255,194,51,.45)}
+  .logo b{color:var(--gold)}
+  .switch{margin-left:auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+  .switch a{padding:8px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+  .switch a.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1200}
+
+  .wrap{max-width:1200px;margin:0 auto;padding:22px 18px 60px}
+  .page{display:none}
+  .page.show{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- phone frame ---------- */
+  .phone-stage{display:flex;justify-content:center;gap:40px;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:390px;max-width:100%;background:var(--bg);border:10px solid #000;border-radius:38px;
+    overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative}
+  .notch{height:26px;background:#000;display:flex;justify-content:center;align-items:flex-end}
+  .notch::after{content:"";width:130px;height:18px;background:#000;border-radius:0 0 16px 16px;margin-bottom:-2px}
+  .screen{height:720px;overflow-y:auto;background:linear-gradient(180deg,#0e1424,#0b0f1a)}
+  .screen::-webkit-scrollbar{width:0}
+
+  /* ---------- app header ---------- */
+  .app-head{display:flex;align-items:center;gap:10px;padding:14px 16px;position:sticky;top:0;
+    background:linear-gradient(180deg,#141b30,#141b30ee);z-index:5;border-bottom:1px solid var(--line)}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#3d8bff,#9b5bff);
+    display:grid;place-items:center;font-weight:700}
+  .wallet-pill{margin-left:auto;display:flex;align-items:center;gap:7px;background:var(--card);
+    border:1px solid var(--line);border-radius:30px;padding:6px 12px;font-weight:700}
+  .coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,var(--gold2));
+    display:grid;place-items:center;color:#5a3b00;font-size:11px;font-weight:900}
+  .add-btn{width:22px;height:22px;border-radius:50%;background:var(--green);color:#042;font-weight:900;
+    display:grid;place-items:center;font-size:15px;margin-left:2px}
+
+  /* ---------- banner ---------- */
+  .banner{margin:14px;border-radius:16px;padding:18px;background:
+    linear-gradient(120deg,#7b1fa2,#e91e63);position:relative;overflow:hidden}
+  .banner h3{font-size:19px}
+  .banner p{font-size:12.5px;opacity:.9;margin-top:3px}
+  .banner .cta{margin-top:12px;display:inline-block;background:var(--gold);color:#1a1200;
+    font-weight:800;font-size:12px;padding:8px 16px;border-radius:9px}
+  .banner .glow{position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;
+    background:rgba(255,255,255,.15)}
+
+  /* ---------- games grid ---------- */
+  .sec-title{display:flex;align-items:center;justify-content:space-between;margin:18px 16px 10px}
+  .sec-title h4{font-size:15px}
+  .sec-title span{font-size:11.5px;color:var(--gold)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+  .game{border-radius:16px;overflow:hidden;position:relative;cursor:pointer;border:1px solid var(--line);
+    background:var(--card);transition:transform .15s,box-shadow .15s}
+  .game:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+  .game .art{height:110px;display:grid;place-items:center;font-size:46px}
+  .game .meta{padding:9px 11px}
+  .game .meta b{font-size:13.5px;display:block}
+  .game .meta small{font-size:10.5px;color:var(--muted)}
+  .badge{position:absolute;top:8px;left:8px;background:var(--red);font-size:9px;font-weight:800;
+    padding:3px 7px;border-radius:6px}
+  .badge.hot{background:var(--gold);color:#1a1200}
+  .play{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.45);font-size:10px;font-weight:700;
+    padding:4px 9px;border-radius:20px;backdrop-filter:blur(4px)}
+
+  .g-rummy .art{background:linear-gradient(135deg,#0f5132,#1a7a4f)}
+  .g-dice  .art{background:linear-gradient(135deg,#6a1b9a,#c2185b)}
+  .g-ludo  .art{background:linear-gradient(135deg,#1565c0,#00acc1)}
+  .g-arch  .art{background:linear-gradient(135deg,#bf360c,#f9a825)}
+  .g-bubble.art,.g-bubble .art{background:linear-gradient(135deg,#00695c,#26c6da)}
+  .g-slot  .art{background:linear-gradient(135deg,#4a148c,#ff6f00)}
+
+  /* ---------- bottom nav ---------- */
+  .tabbar{position:sticky;bottom:0;display:flex;background:#121a2eF2;border-top:1px solid var(--line);
+    backdrop-filter:blur(8px)}
+  .tabbar a{flex:1;text-align:center;padding:11px 0 13px;font-size:10.5px;color:var(--muted)}
+  .tabbar a .ic{font-size:19px;display:block;margin-bottom:2px}
+  .tabbar a.on{color:var(--gold)}
+
+  /* ---------- login ---------- */
+  .login-wrap{padding:0 22px;display:flex;flex-direction:column;min-height:100%;justify-content:center;gap:16px}
+  .login-logo{width:84px;height:84px;margin:0 auto;border-radius:22px;
+    background:linear-gradient(135deg,var(--gold),var(--gold2));display:grid;place-items:center;
+    font-size:40px;color:#1a1200;font-weight:900;box-shadow:0 0 40px rgba(255,194,51,.5)}
+  .login-wrap h2{text-align:center;font-size:24px}
+  .login-wrap h2 b{color:var(--gold)}
+  .login-wrap .sub{text-align:center;color:var(--muted);font-size:13px;margin-top:-8px}
+  .seg{display:flex;background:var(--card);border-radius:11px;padding:4px;margin-top:4px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font-weight:700;padding:9px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--gold);color:#1a1200}
+  .field{display:block;margin-top:4px}
+  .field label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+  .field input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--txt);
+    padding:13px 14px;border-radius:11px;font-size:14px;outline:none}
+  .field input:focus{border-color:var(--gold)}
+  .btn{width:100%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--gold),var(--gold2));
+    color:#1a1200;font-weight:800;padding:14px;border-radius:12px;font-size:15px;margin-top:6px}
+  .otp-row{display:flex;gap:9px;justify-content:center;margin:6px 0}
+  .otp-row input{width:46px;height:54px;text-align:center;font-size:22px;font-weight:800;
+    background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:11px}
+  .muted-c{text-align:center;font-size:12px;color:var(--muted)}
+  .muted-c a{color:var(--gold)}
+  .secure-row{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--muted);margin-top:4px}
+
+  /* ---------- wallet ---------- */
+  .wcard{margin:14px;border-radius:18px;padding:20px;background:linear-gradient(135deg,#1b2238,#2a2150);
+    border:1px solid var(--line)}
+  .wcard small{color:var(--muted);font-size:12px}
+  .wcard .bal{font-size:34px;font-weight:900;color:var(--gold);margin-top:4px}
+  .wbtns{display:flex;gap:10px;margin-top:16px}
+  .wbtns button{flex:1;border:0;padding:12px;border-radius:11px;font-weight:800;cursor:pointer;font-size:13px}
+  .wbtns .dep{background:var(--green);color:#042}
+  .wbtns .wd{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px;margin-top:6px}
+  .quick button{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:11px 0;
+    border-radius:10px;font-weight:700;cursor:pointer}
+  .pay-methods{display:flex;gap:9px;padding:14px;flex-wrap:wrap}
+  .pay{flex:1;min-width:92px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:12px;text-align:center;font-size:12px;font-weight:700;cursor:pointer}
+  .pay .em{font-size:22px;display:block;margin-bottom:4px}
+  .txn{display:flex;align-items:center;gap:11px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .txn .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:16px}
+  .txn .ic.in{background:rgba(46,204,113,.15);color:var(--green)}
+  .txn .ic.out{background:rgba(255,77,94,.15);color:var(--red)}
+  .txn b{font-size:13px}.txn small{font-size:11px;color:var(--muted)}
+  .txn .amt{margin-left:auto;font-weight:800;font-size:13px}
+  .amt.in{color:var(--green)}.amt.out{color:var(--red)}
+  .st{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:700}
+  .st.ok{background:rgba(46,204,113,.15);color:var(--green)}
+  .st.pend{background:rgba(255,194,51,.15);color:var(--gold)}
+
+  /* ---------- profile ---------- */
+  .prof-top{text-align:center;padding:24px 16px 10px}
+  .prof-top .av{width:78px;height:78px;border-radius:50%;margin:0 auto 10px;
+    background:linear-gradient(135deg,#3d8bff,#9b5bff);display:grid;place-items:center;font-size:30px;font-weight:800}
+  .prof-top h3{font-size:19px}.prof-top small{color:var(--muted)}
+  .kyc{display:inline-flex;gap:5px;align-items:center;margin-top:7px;background:rgba(46,204,113,.15);
+    color:var(--green);font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px}
+  .menu-list{margin:14px}
+  .menu-list a{display:flex;align-items:center;gap:13px;padding:14px;border-bottom:1px solid var(--line);font-size:14px}
+  .menu-list a .ic{width:34px;height:34px;border-radius:10px;background:var(--card);display:grid;place-items:center;font-size:16px}
+  .menu-list a .ar{margin-left:auto;color:var(--muted)}
+
+  /* ---------- game detail ---------- */
+  .gd-hero{height:170px;display:grid;place-items:center;font-size:70px;position:relative}
+  .gd-body{padding:18px 16px}
+  .gd-body h2{font-size:22px}
+  .gd-body .tags{display:flex;gap:7px;margin:10px 0}
+  .tag{background:var(--card);border:1px solid var(--line);font-size:11px;padding:4px 10px;border-radius:7px;color:var(--muted)}
+  .stake-row{display:flex;gap:9px;margin-top:10px}
+  .stake{flex:1;background:var(--card);border:1px solid var(--line);text-align:center;padding:12px;border-radius:11px;cursor:pointer}
+  .stake b{color:var(--gold)}
+  .soon{margin:14px 16px;background:rgba(255,194,51,.1);border:1px dashed var(--gold);color:var(--gold);
+    text-align:center;padding:12px;border-radius:12px;font-size:12.5px;font-weight:700}
+
+  /* ---------- ADMIN ---------- */
+  .admin{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 60px);background:var(--bg)}
+  .side{background:#0c1120;border-right:1px solid var(--line);padding:18px 12px}
+  .side .brand{display:flex;align-items:center;gap:9px;padding:6px 10px 16px;font-weight:800}
+  .side a{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:var(--muted);
+    font-size:14px;font-weight:600;margin-bottom:3px;cursor:pointer}
+  .side a.on,.side a:hover{background:var(--card);color:var(--txt)}
+  .side a .ic{font-size:17px}
+  .side .dot{margin-left:auto;background:var(--red);font-size:10px;font-weight:800;padding:1px 7px;border-radius:20px;color:#fff}
+  .main{padding:22px 26px}
+  .main h1{font-size:22px;margin-bottom:3px}
+  .main .crumb{color:var(--muted);font-size:13px;margin-bottom:20px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat small{color:var(--muted);font-size:12px}
+  .stat .v{font-size:26px;font-weight:900;margin-top:5px}
+  .stat .d{font-size:11px;margin-top:5px}
+  .stat .d.up{color:var(--green)}.stat .d.down{color:var(--red)}
+  .stat .ic{float:right;font-size:22px;opacity:.6}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px}
+  .panel .ph{display:flex;align-items:center;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .panel .ph h3{font-size:15px}
+  .panel .ph .tools{margin-left:auto;display:flex;gap:8px}
+  .panel .ph input{background:var(--bg2);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:9px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:12px 18px;background:var(--bg2);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:13px 18px;border-top:1px solid var(--line)}
+  tr:hover td{background:#1e273f}
+  .u-cell{display:flex;align-items:center;gap:10px}
+  .u-cell .av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3d8bff,#9b5bff);
+    display:grid;place-items:center;font-size:12px;font-weight:700}
+  .chip{font-size:11px;padding:3px 9px;border-radius:7px;font-weight:700}
+  .chip.ok{background:rgba(46,204,113,.15);color:var(--green)}
+  .chip.pend{background:rgba(255,194,51,.15);color:var(--gold)}
+  .chip.ban{background:rgba(255,77,94,.15);color:var(--red)}
+  .chip.blue{background:rgba(61,139,255,.15);color:var(--blue)}
+  .mini{border:0;cursor:pointer;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;margin-right:6px}
+  .mini.ap{background:var(--green);color:#042}
+  .mini.rj{background:rgba(255,77,94,.15);color:var(--red)}
+  .mini.gh{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .two-col{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+  .bar-wrap{padding:18px}
+  .bars{display:flex;align-items:flex-end;gap:12px;height:170px;margin-top:10px}
+  .bars .b{flex:1;background:linear-gradient(180deg,var(--gold),var(--gold2));border-radius:6px 6px 0 0;position:relative}
+  .bars .b span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+  .list-row{display:flex;align-items:center;gap:11px;padding:13px 18px;border-top:1px solid var(--line)}
+  .list-row .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:var(--bg2)}
+
+  .note{max-width:1200px;margin:18px auto 0;padding:0 18px;color:var(--muted);font-size:12px;text-align:center}
+  @media(max-width:760px){.admin{grid-template-columns:1fr}.side{display:none}.stats{grid-template-columns:1fr 1fr}
+    .two-col{grid-template-columns:1fr}.main{padding:16px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="mark">S</span>SIFU<b>-GAMES</b></div>
+  <div class="switch">
+    <a href="#page:User App" class="on" id="sw-user">📱 User App</a>
+    <a href="#page:Admin Panel" id="sw-admin">🛠️ Admin Panel</a>
+  </div>
+</div>
+
+<!-- ============ USER APP ============ -->
+<div class="page show" id="pg-user">
+  <div class="wrap">
+    <div class="phone-stage">
+
+      <!-- Phone 1: Login -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="login-wrap">
+            <div class="login-logo">🎮</div>
+            <h2>SIFU<b>-GAMES</b></h2>
+            <p class="sub">Play • Win • Withdraw</p>
+
+            <div class="seg">
+              <button class="on" onclick="loginTab(this,'email')">Email</button>
+              <button onclick="loginTab(this,'phone')">Phone OTP</button>
+            </div>
+
+            <div id="tab-email">
+              <div class="field"><label>Email address</label><input type="email" placeholder="you@email.com" value="player@sifu.com"></div>
+              <div class="field"><label>Password</label><input type="password" placeholder="••••••••" value="123456"></div>
+            </div>
+            <div id="tab-phone" style="display:none">
+              <div class="field"><label>Phone number</label><input type="tel" placeholder="+880 1XXX-XXXXXX" value="+880 1712-345678"></div>
+            </div>
+
+            <button class="btn" onclick="showOtp()">Continue</button>
+            <p class="muted-c">New here? <a>Create account</a></p>
+            <div class="secure-row">🔒 256-bit encrypted login</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone 2: OTP -->
+      <div class="phone" id="otp-phone" style="display:none">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="login-wrap">
+            <div class="login-logo">📩</div>
+            <h2>Verify <b>OTP</b></h2>
+            <p class="sub">6-digit code sent to +880 1712-345678</p>
+            <div class="otp-row">
+              <input maxlength="1" value="4"><input maxlength="1" value="7">
+              <input maxlength="1" value="2"><input maxlength="1" value="9">
+              <input maxlength="1" value="1"><input maxlength="1">
+            </div>
+            <button class="btn">Verify & Login</button>
+            <p class="muted-c">Resend code in <a>00:24</a></p>
+            <div class="secure-row">🛡️ OTP expires in 5 minutes</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone 3: Home / Lobby -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="app-head">
+            <div class="avatar">R</div>
+            <div><b style="font-size:14px">Hi, Rakib 👋</b><br><small style="color:var(--muted);font-size:11px">VIP Silver</small></div>
+            <div class="wallet-pill"><span class="coin">৳</span>2,450<span class="add-btn">+</span></div>
+          </div>
+
+          <div class="banner">
+            <div class="glow"></div>
+            <h3>Weekend Mega Bonus</h3>
+            <p>Deposit ৳500, get ৳100 extra instantly</p>
+            <span class="cta">Claim Now</span>
+          </div>
+
+          <div class="sec-title"><h4>🔥 Popular Games</h4><span>See all</span></div>
+          <div class="grid">
+            <div class="game g-rummy"><span class="badge hot">HOT</span><div class="art">🃏</div><div class="meta"><b>Rummy</b><small>৳10 – ৳5,000</small></div><span class="play">▶ Play</span></div>
+            <div class="game g-dice"><div class="art">🎲</div><div class="meta"><b>Dice</b><small>Fast rounds</small></div><span class="play">▶ Play</span></div>
+            <div class="game g-ludo"><span class="badge">NEW</span><div class="art">🎯</div><div class="meta"><b>Ludo</b><small>2–4 players</small></div><span class="play">▶ Play</span></div>
+            <div class="game g-arch"><div class="art">🏹</div><div class="meta"><b>Archery</b><small>Skill shots</small></div><span class="play">▶ Play</span></div>
+            <div class="game g-bubble"><div class="art">🫧</div><div class="meta"><b>Bubble Shooter</b><small>Arcade</small></div><span class="play">▶ Play</span></div>
+            <div class="game g-slot"><span class="badge hot">JACKPOT</span><div class="art">🎰</div><div class="meta"><b>Slot</b><small>Spin & win</small></div><span class="play">▶ Play</span></div>
+          </div>
+          <div style="height:14px"></div>
+
+          <div class="tabbar">
+            <a class="on"><span class="ic">🏠</span>Home</a>
+            <a><span class="ic">🎮</span>Games</a>
+            <a><span class="ic">💰</span>Wallet</a>
+            <a><span class="ic">🏆</span>Rewards</a>
+            <a><span class="ic">👤</span>Profile</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone 4: Wallet -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="app-head"><b style="font-size:16px">💰 My Wallet</b><div class="wallet-pill"><span class="coin">৳</span>2,450</div></div>
+
+          <div class="wcard">
+            <small>Total Balance</small>
+            <div class="bal">৳ 2,450.00</div>
+            <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--muted)">
+              <span>Deposit: <b style="color:var(--txt)">৳2,000</b></span>
+              <span>Winnings: <b style="color:var(--green)">৳450</b></span>
+            </div>
+            <div class="wbtns">
+              <button class="dep">↓ Deposit</button>
+              <button class="wd">↑ Withdraw</button>
+            </div>
+          </div>
+
+          <div class="sec-title"><h4>Quick Deposit</h4></div>
+          <div class="quick">
+            <button>৳100</button><button>৳500</button><button>৳1000</button><button>৳2000</button>
+          </div>
+          <div class="pay-methods">
+            <div class="pay"><span class="em">📱</span>bKash</div>
+            <div class="pay"><span class="em">📲</span>Nagad</div>
+            <div class="pay"><span class="em">💳</span>Card</div>
+          </div>
+
+          <div class="sec-title"><h4>Recent Transactions</h4></div>
+          <div class="txn"><div class="ic in">↓</div><div><b>Deposit · bKash</b><br><small>Today, 2:14 PM</small></div><div class="amt in">+৳500 <span class="st ok">Done</span></div></div>
+          <div class="txn"><div class="ic out">↑</div><div><b>Withdraw · Nagad</b><br><small>Yesterday</small></div><div class="amt out">-৳800 <span class="st pend">Pending</span></div></div>
+          <div class="txn"><div class="ic in">🏆</div><div><b>Rummy Win</b><br><small>Yesterday</small></div><div class="amt in">+৳320 <span class="st ok">Done</span></div></div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- Phone 5: Game detail -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="gd-hero g-rummy" style="background:linear-gradient(135deg,#0f5132,#1a7a4f)">🃏</div>
+          <div class="gd-body">
+            <h2>Classic Rummy</h2>
+            <div class="tags"><span class="tag">13 Cards</span><span class="tag">2–6 players</span><span class="tag">⭐ 4.8</span></div>
+            <p style="color:var(--muted);font-size:13px">Form valid sequences & sets before your opponents. Skill-based card game.</p>
+            <div style="margin-top:14px;font-size:13px;font-weight:700">Select Table Stake</div>
+            <div class="stake-row">
+              <div class="stake"><b>৳10</b><br><small style="color:var(--muted)">Beginner</small></div>
+              <div class="stake"><b>৳100</b><br><small style="color:var(--muted)">Pro</small></div>
+              <div class="stake"><b>৳500</b><br><small style="color:var(--muted)">Elite</small></div>
+            </div>
+          </div>
+          <div class="soon">🚧 Gameplay coming in v2 — this is the UI preview</div>
+          <div style="padding:0 16px"><button class="btn">▶ Join Table</button></div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- Phone 6: Profile -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="prof-top">
+            <div class="av">R</div>
+            <h3>Rakib Hasan</h3>
+            <small>player@sifu.com · +880 1712-345678</small><br>
+            <span class="kyc">✓ KYC Verified</span>
+          </div>
+          <div class="menu-list">
+            <a><span class="ic">💰</span>Wallet & Transactions<span class="ar">›</span></a>
+            <a><span class="ic">🎁</span>Refer & Earn<span class="ar">›</span></a>
+            <a><span class="ic">🏆</span>My Rewards<span class="ar">›</span></a>
+            <a><span class="ic">🆔</span>KYC / Verification<span class="ar">›</span></a>
+            <a><span class="ic">🔔</span>Notifications<span class="ar">›</span></a>
+            <a><span class="ic">🔒</span>Security & PIN<span class="ar">›</span></a>
+            <a><span class="ic">💬</span>Help & Support<span class="ar">›</span></a>
+            <a style="color:var(--red)"><span class="ic">🚪</span>Logout</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <p class="note">User App — installable PWA (add to home screen) + responsive website. All screens are design mockups; gameplay & payments are added in later versions.</p>
+  </div>
+</div>
+
+<!-- ============ ADMIN PANEL ============ -->
+<div class="page" id="pg-admin">
+  <div class="admin">
+    <aside class="side">
+      <div class="brand"><span class="mark" style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:grid;place-items:center;color:#1a1200;font-weight:900">S</span>SIFU Admin</div>
+      <a class="on"><span class="ic">📊</span>Dashboard</a>
+      <a><span class="ic">👥</span>Users</a>
+      <a><span class="ic">💸</span>Deposits<span class="dot">8</span></a>
+      <a><span class="ic">🏧</span>Withdrawals<span class="dot">5</span></a>
+      <a><span class="ic">🎮</span>Games</a>
+      <a><span class="ic">🎁</span>Bonuses</a>
+      <a><span class="ic">🆔</span>KYC Requests<span class="dot">3</span></a>
+      <a><span class="ic">📣</span>Notifications</a>
+      <a><span class="ic">🛡️</span>Security Logs</a>
+      <a><span class="ic">⚙️</span>Settings</a>
+    </aside>
+
+    <main class="main">
+      <h1>Dashboard</h1>
+      <div class="crumb">Welcome back, Admin · Thursday, 10 Dec 2026</div>
+
+      <div class="stats">
+        <div class="stat"><span class="ic">👥</span><small>Total Users</small><div class="v">12,480</div><div class="d up">▲ 4.2% this week</div></div>
+        <div class="stat"><span class="ic">💰</span><small>Today's Deposits</small><div class="v">৳3.8L</div><div class="d up">▲ 11% vs yesterday</div></div>
+        <div class="stat"><span class="ic">🏧</span><small>Pending Withdrawals</small><div class="v">৳94,200</div><div class="d down">5 awaiting</div></div>
+        <div class="stat"><span class="ic">🎮</span><small>Live Players</small><div class="v">1,342</div><div class="d up">▲ Peak hour</div></div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="ph"><h3>Revenue — Last 7 Days</h3><div class="tools"><span class="chip blue">৳26.4L total</span></div></div>
+          <div class="bar-wrap">
+            <div class="bars">
+              <div class="b" style="height:55%"><span>Fri</span></div>
+              <div class="b" style="height:70%"><span>Sat</span></div>
+              <div class="b" style="height:85%"><span>Sun</span></div>
+              <div class="b" style="height:60%"><span>Mon</span></div>
+              <div class="b" style="height:75%"><span>Tue</span></div>
+              <div class="b" style="height:90%"><span>Wed</span></div>
+              <div class="b" style="height:100%"><span>Thu</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="ph"><h3>Top Games</h3></div>
+          <div class="list-row"><div class="ic">🃏</div><div><b>Rummy</b><br><small style="color:var(--muted)">4,120 plays</small></div><span class="chip ok" style="margin-left:auto">৳9.1L</span></div>
+          <div class="list-row"><div class="ic">🎰</div><div><b>Slot</b><br><small style="color:var(--muted)">3,860 plays</small></div><span class="chip ok" style="margin-left:auto">৳7.4L</span></div>
+          <div class="list-row"><div class="ic">🎲</div><div><b>Dice</b><br><small style="color:var(--muted)">2,540 plays</small></div><span class="chip ok" style="margin-left:auto">৳4.2L</span></div>
+          <div class="list-row"><div class="ic">🎯</div><div><b>Ludo</b><br><small style="color:var(--muted)">1,980 plays</small></div><span class="chip ok" style="margin-left:auto">৳3.1L</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Pending Withdrawals — Action Needed</h3>
+          <div class="tools"><input placeholder="🔍 Search user / txn id"></div></div>
+        <table>
+          <thead><tr><th>User</th><th>Txn ID</th><th>Method</th><th>Amount</th><th>KYC</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><div class="u-cell"><div class="av">R</div><div><b>Rakib Hasan</b><br><small style="color:var(--muted)">ID 10294</small></div></div></td>
+              <td>#WD-88213</td><td>bKash</td><td><b>৳800</b></td><td><span class="chip ok">Verified</span></td><td><span class="chip pend">Pending</span></td>
+              <td><button class="mini ap">Approve</button><button class="mini rj">Reject</button></td>
+            </tr>
+            <tr>
+              <td><div class="u-cell"><div class="av">S</div><div><b>Sumaiya A.</b><br><small style="color:var(--muted)">ID 10188</small></div></div></td>
+              <td>#WD-88209</td><td>Nagad</td><td><b>৳2,500</b></td><td><span class="chip pend">Pending</span></td><td><span class="chip pend">Review</span></td>
+              <td><button class="mini ap">Approve</button><button class="mini rj">Reject</button></td>
+            </tr>
+            <tr>
+              <td><div class="u-cell"><div class="av">T</div><div><b>Tanvir R.</b><br><small style="color:var(--muted)">ID 10155</small></div></div></td>
+              <td>#WD-88201</td><td>bKash</td><td><b>৳1,200</b></td><td><span class="chip ok">Verified</span></td><td><span class="chip pend">Pending</span></td>
+              <td><button class="mini ap">Approve</button><button class="mini rj">Reject</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Recent Users</h3><div class="tools"><button class="mini gh">Export CSV</button><button class="mini gh">+ Add</button></div></div>
+        <table>
+          <thead><tr><th>User</th><th>Phone</th><th>Balance</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><div class="u-cell"><div class="av">R</div><b>Rakib Hasan</b></div></td><td>+880 1712-345678</td><td>৳2,450</td><td>10 Dec 2026</td><td><span class="chip ok">Active</span></td><td><button class="mini gh">View</button><button class="mini rj">Ban</button></td></tr>
+            <tr><td><div class="u-cell"><div class="av">S</div><b>Sumaiya Akter</b></div></td><td>+880 1988-112233</td><td>৳5,120</td><td>09 Dec 2026</td><td><span class="chip ok">Active</span></td><td><button class="mini gh">View</button><button class="mini rj">Ban</button></td></tr>
+            <tr><td><div class="u-cell"><div class="av">F</div><b>Fahim Khan</b></div></td><td>+880 1555-998877</td><td>৳0</td><td>08 Dec 2026</td><td><span class="chip ban">Banned</span></td><td><button class="mini gh">View</button><button class="mini ap">Unban</button></td></tr>
+            <tr><td><div class="u-cell"><div class="av">N</div><b>Nadia Islam</b></div></td><td>+880 1322-445566</td><td>৳980</td><td>08 Dec 2026</td><td><span class="chip pend">KYC Pending</span></td><td><button class="mini gh">View</button><button class="mini ap">Verify</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </main>
+  </div>
+  <p class="note">Admin Panel — manage users, approve deposits/withdrawals, KYC, games & bonuses. Mockup only; connect to a backend before going live.</p>
+</div>
+
+<script>
+  function setPage(name){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+    document.getElementById('sw-user').classList.toggle('on', name==='user');
+    document.getElementById('sw-admin').classList.toggle('on', name==='admin');
+    document.getElementById(name==='user'?'pg-user':'pg-admin').classList.add('show');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.getElementById('sw-user').addEventListener('click',e=>{e.preventDefault();setPage('user')});
+  document.getElementById('sw-admin').addEventListener('click',e=>{e.preventDefault();setPage('admin')});
+
+  function loginTab(btn,which){
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('tab-email').style.display = which==='email'?'block':'none';
+    document.getElementById('tab-phone').style.display = which==='phone'?'block':'none';
+  }
+  function showOtp(){
+    document.getElementById('otp-phone').style.display='block';
+    document.getElementById('otp-phone').scrollIntoView({behavior:'smooth'});
+  }
+</script>
+</body>
+</html>
